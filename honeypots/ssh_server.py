@@ -37,7 +37,8 @@ if TYPE_CHECKING:
 
 
 # deactivate logging output of paramiko
-logging.getLogger("paramiko").setLevel(logging.CRITICAL)
+logging.basicConfig(level=logging.DEBUG)
+logging.getLogger("paramiko").setLevel(logging.DEBUG)
 
 CTRL_C = b"\x03"
 CTRL_D = b"\x04"
@@ -165,18 +166,18 @@ class QSSHServer(BaseServer):
                 try:
                     session.start_server(server=ssh_handle)
                 except (SSHException, EOFError, ConnectionResetError) as err:
-                    _q_s.logger.debug(f"Server error: {err}", exc_info=True)
+                    _q_s.logger.error(f"Server error: {err}", exc_info=True)
                     return
 
                 conn = session.accept(30)
-            if "interactive" in _q_s.options and conn is not None:
-                _handle_interactive_session(conn, ip, port)
-            with suppress(TimeoutError):
-                ssh_handle.event.wait(2)
-                if conn is not None:
-                    conn.close()
-                if conn is not None:
-                    conn.close()
+
+                if "interactive" in _q_s.options and conn is not None:
+                    _handle_interactive_session(conn, ip, port)
+
+                with suppress(TimeoutError):
+                    ssh_handle.event.wait(2)
+                    if conn is not None:
+                        conn.close()
 
         def _handle_interactive_session(conn: Channel, ip: str, port: int):
             conn.send(b"Welcome to Ubuntu 20.04 LTS (GNU/Linux 5.4.0-26-generic x86_64)\r\n\r\n")
